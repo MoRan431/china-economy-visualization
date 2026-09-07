@@ -1,0 +1,6 @@
+source_id,publisher,title,url,coverage,directness
+WIKI_NBS_PROVINCE_PAGE,Wikipedia public aggregation; cited source NBS/China Statistical Yearbook,31 provincial GDP annual pages,https://zh.wikipedia.org/wiki/北京市地区生产总值 等 31 个页面,"1952-2022, GDP CNY/USD, real growth, GDP per capita CNY/USD, per-capita real growth, exchange rate",间接公开汇总；表注引用国家统计数据库、统计年鉴
+WIKI_NBS_KEY_YEARS,Wikipedia public aggregation; cited source NBS/Data/Yearbooks,中国大陆省级行政区主要年份现价名义 GDP / 人均 GDP,https://zh.wikipedia.org/wiki/中华人民共和国省级行政区地区生产总值列表,"2000,2010,2020-2024 GDP CNY/USD/PPP and per-capita CNY/USD/PPP",间接公开汇总；表注引用国家统计局国家数据/统计年鉴
+WIKI_NBS_2025_PRELIM,Wikipedia public aggregation; cited source NBS,中国大陆省级行政区2025年名义GDP（初步数据）,https://zh.wikipedia.org/wiki/中华人民共和国省级行政区地区生产总值列表,"2025 GDP CNY/USD, share, real and nominal growth",间接公开汇总；表注引用国家统计局国家数据
+WIKI_IMF_TAIWAN,Wikipedia public aggregation; cited source IMF/official statistics,Economy of Taiwan main economic indicators,https://en.wikipedia.org/wiki/Economy_of_Taiwan,"1980-2027 Taiwan GDP PPP/nominal USD, per-capita, real growth, inflation, unemployment, debt",间接公开汇总；正式用途需回溯 IMF WEO/DGBAS 原表
+NBS_BLOCKED,中华人民共和国国家统计局,国家统计局国家数据接口,https://data.stats.gov.cn/english/easyquery.htm?cn=C01,尝试直接批量访问分地区年度数据；返回 403 UrlACL,直接源但本次自动抓取受限

@@ -1,0 +1,41 @@
+{
+  "accessedAt": "2026-06-19",
+  "note": "本项目内置数据用于前端可视化展示，按公开统计口径整理为关键年份代表性数据；正式研究或发布前应回溯原始统计表逐项复核。",
+  "sources": [
+    {
+      "id": "NBS",
+      "title": "国家统计局国家数据：年度数据、分地区年度数据",
+      "publisher": "中华人民共和国国家统计局",
+      "url": "https://data.stats.gov.cn/english/easyquery.htm?cn=C01"
+    },
+    {
+      "id": "WB",
+      "title": "World Development Indicators: GDP、城镇化、贸易、消费、投资、FDI 等指标",
+      "publisher": "World Bank",
+      "url": "https://data.worldbank.org/indicator/NY.GDP.MKTP.CD?locations=CN"
+    },
+    {
+      "id": "IMF",
+      "title": "World Economic Outlook Database",
+      "publisher": "International Monetary Fund",
+      "url": "https://data.imf.org/en/Data-Explorer?datasetUrn=IMF.RES%3AWEO%289.0.0%29"
+    },
+    {
+      "id": "DGBAS",
+      "title": "总体统计资料库、国民所得统计",
+      "publisher": "行政院主计总处",
+      "url": "https://www.dgbas.gov.tw/"
+    },
+    {
+      "id": "MAP",
+      "title": "中国省级边界 GeoJSON",
+      "publisher": "DataV GeoAtlas",
+      "url": "https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json"
+    }
+  ],
+  "caveats": [
+    "大陆省级 GDP 与台湾地区 GDP 来源和币种不同，台湾地区在总量图中以美元口径单列，避免直接汇总。",
+    "1949-1951 年缺少可直接比较的现代 GDP 序列，主图从 1952 年开始。",
+    "跨时期总量默认展示现价数据，适合观察规模扩张，不等同于剔除价格因素后的真实购买力变化。"
+  ]
+}
