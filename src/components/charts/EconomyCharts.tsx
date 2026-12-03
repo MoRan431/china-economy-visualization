@@ -2,7 +2,6 @@ export { nationalYears } from './nationalMetrics';
 export { DevelopmentIndicatorsChart } from './DevelopmentIndicatorsChart';
 export { IndustryChart } from './IndustryChart';
 export { ProvinceDepthExplorer } from './ProvinceDepthExplorer';
-export { ProvinceGdp3DMap } from './ProvinceGdp3DMap';
 export { ProvinceGdpRace } from './ProvinceGdpRace';
 export { ProvinceRank } from './ProvinceRank';
 export { RegionalScatter } from './RegionalScatter';

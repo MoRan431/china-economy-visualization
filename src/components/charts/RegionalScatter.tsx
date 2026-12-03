@@ -24,7 +24,7 @@ export function RegionalScatter() {
 
   const option = {
     ...optionBase,
-    grid: { left: 72, right: 92, top: 44, bottom: 76, containLabel: true },
+    grid: { left: 48, right: 30, top: 44, bottom: 76, containLabel: true },
     tooltip: {
       formatter: (params: any) =>
         `${params.name}<br />人均：${formatMetricValue(params.value[0], '元人民币')}<br />总量：${formatMetricValue(params.value[1], '十亿元人民币')}`,
@@ -43,9 +43,9 @@ export function RegionalScatter() {
       type: 'value',
       name: 'GDP 总量（万亿元）',
       nameLocation: 'middle',
-      nameGap: 58,
+      nameGap: 43,
       axisLabel: {
-        formatter: (value: number) => `${Number((value / 10000).toFixed(1))}`,
+        formatter: (value: number) => `${Number((value / 1000).toFixed(1))}`,
       },
       splitLine: { lineStyle: { color: palette.line } },
     },
@@ -62,6 +62,7 @@ export function RegionalScatter() {
           color: palette.ink,
           fontSize: 11,
         },
+        labelLayout: { hideOverlap: true },
         emphasis: { scale: 1.18 },
       },
     ],

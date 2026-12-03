@@ -58,6 +58,7 @@ export const ChinaMapCanvas = memo(
       ...optionBase,
       grid: undefined,
       tooltip: {
+        confine: true,
         trigger: 'item',
         formatter: (params: any) => {
           const region = geoRegionByName.get(params.name);
@@ -85,11 +86,15 @@ export const ChinaMapCanvas = memo(
           roam: true,
           selectedMode: false,
           zoom: mapZoom,
+          center: mapViewRef.current.center,
           scaleLimit: { min: minMapZoom, max: maxMapZoom },
           layoutCenter: ['50%', '50%'],
           layoutSize: '96%',
+          labelLayout: { hideOverlap: true },
           label: {
             show: true,
+            textBorderColor: '#fff',
+            textBorderWidth: 2,
             color: '#344054',
             fontSize: 10,
             formatter: (params: any) => geoRegionByName.get(params.name)?.name ?? '',
@@ -118,6 +123,20 @@ export const ChinaMapCanvas = memo(
           data: mapData,
         },
       ],
+      media: [{
+        query: { maxWidth: 560 },
+        option: {
+          series: [{
+            id: 'province-gdp-map',
+            label: {
+              formatter: ({ name }: { name: string }) => {
+                const region = geoRegionByName.get(name);
+                return region && (mapZoom >= 1.8 || region.code === selectedCode) ? region.name : '';
+              },
+            },
+          }],
+        },
+      }],
     };
 
     useEffect(() => {
@@ -152,8 +171,10 @@ export const ChinaMapCanvas = memo(
       const instance = chartRef.current?.getEchartsInstance();
       const chartOption = instance?.getOption() as { series?: Array<{ zoom?: number; center?: number[] }> } | undefined;
       const seriesOption = chartOption?.series?.[0];
+      const zoom = seriesOption?.zoom ?? mapZoom;
+      setMapZoom(zoom);
       mapViewRef.current = {
-        zoom: seriesOption?.zoom ?? mapZoom,
+        zoom,
         center: seriesOption?.center,
       };
     };
@@ -166,7 +187,7 @@ export const ChinaMapCanvas = memo(
     return (
       <div className="chinaMapShell" data-zoom={mapZoom.toFixed(1)}>
         <div className="mapControls" aria-label="地图缩放控制">
-          <button type="button" onClick={() => setControlledZoom(Number(Math.max(minMapZoom, mapZoom - 0.4).toFixed(1)))}>
+          <button type="button" aria-label="缩小地图" disabled={mapZoom <= minMapZoom} onClick={() => setControlledZoom(Number(Math.max(minMapZoom, mapZoom - 0.4).toFixed(1)))}>
             -
           </button>
           <button
@@ -179,7 +200,7 @@ export const ChinaMapCanvas = memo(
           >
             复位
           </button>
-          <button type="button" onClick={() => setControlledZoom(Number(Math.min(maxMapZoom, mapZoom + 0.4).toFixed(1)))}>
+          <button type="button" aria-label="放大地图" disabled={mapZoom >= maxMapZoom} onClick={() => setControlledZoom(Number(Math.min(maxMapZoom, mapZoom + 0.4).toFixed(1)))}>
             +
           </button>
         </div>
@@ -210,7 +231,7 @@ export const ChinaMapCanvas = memo(
             },
           }}
         />
-        <div className="mapHint">滚轮缩放，拖拽平移，超出卡片自动裁切</div>
+        <div className="mapHint">点选地区查看指标</div>
       </div>
     );
   },

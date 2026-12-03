@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import * as d3 from 'd3';
 import { provinceAnnualRecords } from '../../lib/data';
 import { formatCny100m } from '../../utils/format';
@@ -11,22 +11,21 @@ type RaceDatum = {
 
 const topCount = 12;
 const keyframeSteps = 10;
-const marginTop = 24;
-const marginRight = 150;
-const marginBottom = 12;
-const marginLeft = 12;
-const barSize = 52;
-const chartWidth = 1180;
-const chartHeight = marginTop + barSize * topCount + marginBottom;
-
-const raceColors = d3.scaleOrdinal<string, string>()
+const raceColors = d3
+  .scaleOrdinal<string, string>()
   .domain(['东部', '中部', '西部', '东北'])
   .range(['#b42318', '#c5892f', '#0f766e', '#6b7280']);
 
 const regionGroup = (name: string) => {
-  if (['北京', '天津', '河北', '上海', '江苏', '浙江', '福建', '山东', '广东', '海南'].includes(name)) return '东部';
+  if (['北京', '天津', '河北', '上海', '江苏', '浙江', '福建', '山东', '广东', '海南'].includes(name))
+    return '东部';
   if (['山西', '安徽', '江西', '河南', '湖北', '湖南'].includes(name)) return '中部';
-  if (['内蒙古', '广西', '重庆', '四川', '贵州', '云南', '西藏', '陕西', '甘肃', '青海', '宁夏', '新疆'].includes(name)) return '西部';
+  if (
+    ['内蒙古', '广西', '重庆', '四川', '贵州', '云南', '西藏', '陕西', '甘肃', '青海', '宁夏', '新疆'].includes(
+      name
+    )
+  )
+    return '西部';
   return '东北';
 };
 
@@ -54,24 +53,20 @@ function buildKeyframes() {
           (name) =>
             (valueByYearName.get(`${startYear}-${name}`) ?? 0) * (1 - t) +
             (valueByYearName.get(`${endYear}-${name}`) ?? 0) * t,
-          names,
+          names
         ),
       ]);
     }
   }
   const finalYear = years[years.length - 1];
-  keyframes.push([
-    finalYear,
-    rank((name) => valueByYearName.get(`${finalYear}-${name}`) ?? 0, names),
-  ]);
+  keyframes.push([finalYear, rank((name) => valueByYearName.get(`${finalYear}-${name}`) ?? 0, names)]);
 
   return { keyframes, names, years };
 }
 
 export function ProvinceGdpRace() {
-  const svgRef = useRef<SVGSVGElement | null>(null);
   const [frameIndex, setFrameIndex] = useState(0);
-  const [playing, setPlaying] = useState(true);
+  const [playing, setPlaying] = useState(false);
   const [speedMs, setSpeedMs] = useState(180);
   const { keyframes, names, years } = useMemo(buildKeyframes, []);
   const currentFrame = keyframes[frameIndex] ?? keyframes[0];
@@ -85,81 +80,8 @@ export function ProvinceGdpRace() {
     return () => window.clearInterval(timer);
   }, [keyframes.length, playing, speedMs]);
 
-  useEffect(() => {
-    if (!svgRef.current || !currentFrame) return;
-    const svg = d3.select(svgRef.current);
-    const [year, data] = currentFrame;
-    const topData = data.slice(0, topCount);
-    const x = d3
-      .scaleLinear([0, topData[0]?.value ?? 1], [marginLeft, chartWidth - marginRight]);
-    const y = d3
-      .scaleBand<number>()
-      .domain(d3.range(topCount + 1))
-      .rangeRound([marginTop, marginTop + barSize * (topCount + 1)])
-      .padding(0.16);
-    const axis = d3
-      .axisTop(x)
-      .ticks(chartWidth / 160)
-      .tickSizeOuter(0)
-      .tickSizeInner(-barSize * (topCount + y.padding()));
-
-    svg.interrupt();
-    svg.selectAll('*').remove();
-    svg
-      .attr('viewBox', `0 0 ${chartWidth} ${chartHeight}`)
-      .attr('width', chartWidth)
-      .attr('height', chartHeight)
-      .attr('role', 'img')
-      .attr('aria-label', `1978 至 2025 年省级 GDP 排名变化动画，当前 ${Math.round(year)} 年`);
-
-    const axisGroup = svg.append('g').attr('transform', `translate(0,${marginTop})`).call(axis as any);
-    axisGroup.select('.domain').remove();
-    axisGroup.selectAll('.tick line').attr('stroke', '#e5e7eb');
-    axisGroup.selectAll('.tick text').attr('fill', '#667085').attr('font-size', 13);
-
-    svg
-      .append('g')
-      .attr('fill-opacity', 0.82)
-      .selectAll('rect')
-      .data(topData)
-      .join('rect')
-      .attr('fill', (datum) => raceColors(regionGroup(datum.name)))
-      .attr('height', y.bandwidth())
-      .attr('x', x(0))
-      .attr('y', (datum) => y(datum.rank) ?? 0)
-      .attr('width', (datum) => Math.max(0, x(datum.value) - x(0)));
-
-    const labels = svg
-      .append('g')
-      .style('font', '800 17px Inter, system-ui, sans-serif')
-      .style('font-variant-numeric', 'tabular-nums')
-      .attr('text-anchor', 'end')
-      .selectAll('text')
-      .data(topData)
-      .join('text')
-      .attr('transform', (datum) => `translate(${x(datum.value)},${(y(datum.rank) ?? 0) + y.bandwidth() / 2})`)
-      .attr('x', -6)
-      .attr('dy', '-0.25em')
-      .attr('fill', '#18212f')
-      .text((datum) => datum.name);
-
-    labels
-      .append('tspan')
-      .attr('fill', '#667085')
-      .attr('font-size', 14)
-      .attr('font-weight', 600)
-      .attr('x', -6)
-      .attr('dy', '1.15em')
-      .text((datum) => formatCny100m(datum.value));
-
-    svg
-      .append('text')
-      .attr('class', 'raceTicker')
-      .attr('text-anchor', 'end')
-      .attr('x', chartWidth - 8)
-      .attr('y', chartHeight - 20)
-      .text(String(Math.round(year)));
-  }, [currentFrame]);
+  const leaders = currentFrame?.[1].slice(0, topCount) ?? [];
+  const maxValue = leaders[0]?.value || 1;
 
   return (
     <div className="raceChartWrap">
@@ -179,15 +101,18 @@ export function ProvinceGdpRace() {
           </button>
         </div>
         <label className="raceScrubber">
-          <span>{currentYear} 年 · Top {topCount} · {names.length} 个省级行政区</span>
+          <span>
+            {currentYear} 年 · 前 {topCount} 名 · {names.length} 个省级行政区
+          </span>
           <input
             type="range"
-            min={0}
-            max={Math.max(0, keyframes.length - 1)}
-            value={frameIndex}
+            aria-label="排行榜年份"
+            min={years[0]}
+            max={years.at(-1)}
+            value={currentYear}
             onChange={(event) => {
               setPlaying(false);
-              setFrameIndex(Number(event.target.value));
+              setFrameIndex(years.indexOf(Number(event.target.value)) * keyframeSteps);
             }}
           />
         </label>
@@ -200,7 +125,33 @@ export function ProvinceGdpRace() {
           </select>
         </label>
       </div>
-      <svg ref={svgRef} className="raceChart" />
+      <div className="raceLegend">
+        {raceColors.domain().map((group) => (
+          <span key={group}>
+            <i style={{ background: raceColors(group) }} />
+            {group}
+          </span>
+        ))}
+      </div>
+      <ol className="raceList" aria-label={`${currentYear} 年省级 GDP 排行`}>
+        {leaders.map((row, index) => (
+          <li key={row.name}>
+            <span className="rankNumber" aria-hidden="true">
+              {index + 1}
+            </span>
+            <span>{row.name}</span>
+            <span className="barTrack" aria-hidden="true">
+              <i
+                style={{
+                  width: `${(row.value / maxValue) * 100}%`,
+                  backgroundColor: raceColors(regionGroup(row.name)),
+                }}
+              />
+            </span>
+            <b>{formatCny100m(row.value)}</b>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

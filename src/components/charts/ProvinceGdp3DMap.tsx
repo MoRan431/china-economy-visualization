@@ -31,7 +31,6 @@ type TooltipState = SelectionState & {
 };
 
 const mapFeatureCollection = chinaGeoJson as any;
-const defaultSelectedCode = 'GD';
 const provinceDepth = 1.55;
 const selectedProvinceLift = 2.15;
 const hoveredProvinceLift = 0.86;
@@ -79,8 +78,8 @@ function selectionFromDatum(datum: ProvinceDatum | undefined): SelectionState {
   return {
     name: datum.name,
     value: formatMetricValue(datum.value, datum.unit),
-    rank: datum.isTaiwan ? '台湾地区为美元口径' : `大陆 GDP 第 ${datum.rank ?? '-'} 位`,
-    source: datum.isTaiwan ? '台湾地区与大陆省级人民币口径不直接相加' : '现价人民币口径',
+    rank: datum.isTaiwan ? '台湾地区为美元口径' : datum.rank ? `大陆 GDP 第 ${datum.rank} 位` : '暂无可比排名',
+    source: datum.value === undefined ? '该年暂无收录数据' : datum.isTaiwan ? '现价美元口径' : '现价人民币口径',
   };
 }
 
@@ -96,30 +95,27 @@ export function ProvinceGdp3DMap({
   year,
   years,
   onYearChange,
+  selectedCode,
+  onRegionChange,
 }: {
   year: number;
   years: number[];
   onYearChange: (year: number) => void;
+  selectedCode: string;
+  onRegionChange: (code: string) => void;
 }) {
+  const [webglUnavailable, setWebglUnavailable] = useState(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const selectedCodeRef = useRef(defaultSelectedCode);
+  const selectedCodeRef = useRef(selectedCode);
+  const selectInScene = useRef<((datum: ProvinceDatum) => void) | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState | undefined>();
-  const [selection, setSelection] = useState<SelectionState>(() => ({
-    name: '广东',
-    value: '暂无数据',
-    rank: '大陆 GDP 第 - 位',
-    source: '现价人民币口径',
-  }));
-
   const provinces = useMemo<ProvinceDatum[]>(() => {
     const mainlandRows = byYearMetric(provinceMetrics, year, 'gdp_current_cny_billion');
     const rankMap = new Map(rankByValue(provinceMetrics, year, 'gdp_current_cny_billion').map((row, index) => [row.regionCode, index + 1]));
     const metricMap = new Map(mainlandRows.map((row) => [row.regionCode, row]));
     const taiwan = provinceMetrics.find((row) => row.regionCode === 'TW' && row.year === year && row.metric === 'gdp_current_usd_billion');
 
-    return regions
-      .filter((region) => region.type !== 'special' || region.code === 'TW')
-      .map((region) => {
+    return regions.map((region) => {
         const metric = region.code === 'TW' ? taiwan : metricMap.get(region.code);
         const [x, y] = columnPosition(region);
         return {
@@ -141,13 +137,13 @@ export function ProvinceGdp3DMap({
     [provinces],
   );
 
+  const selectedDatum = provinces.find(item => item.code === selectedCode);
+  const selection = selectionFromDatum(selectedDatum);
+
   useEffect(() => {
-    const selectedDatum = provinces.find((item) => item.code === selectedCodeRef.current) ?? provinces.find((item) => item.code === defaultSelectedCode);
-    if (selectedDatum) {
-      selectedCodeRef.current = selectedDatum.code;
-      setSelection(selectionFromDatum(selectedDatum));
-    }
-  }, [provinces]);
+    selectedCodeRef.current = selectedCode;
+    if (selectedDatum) selectInScene.current?.(selectedDatum);
+  }, [selectedCode, selectedDatum]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -160,22 +156,31 @@ export function ProvinceGdp3DMap({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#fffaf2');
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    } catch {
+      setWebglUnavailable(true);
+      return;
+    }
+    setWebglUnavailable(false);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    stage.replaceChildren(renderer.domElement);
+    stage.prepend(renderer.domElement);
 
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 500);
+    camera.up.set(0, 0, 1);
     camera.position.set(0, -96, 58);
     camera.lookAt(0, 0, 0);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.minZoom = 0.82;
-    controls.maxZoom = 3.2;
+    controls.minDistance = 32;
+    controls.maxDistance = 220;
     controls.maxPolarAngle = Math.PI / 2.03;
     controls.target.set(2, 1, 1.2);
 
@@ -259,6 +264,7 @@ export function ProvinceGdp3DMap({
       const radius = datum.isTaiwan ? 1.1 : 0.76 + normalized * 0.92;
       const color = datum.isTaiwan ? '#c5892f' : colorForGdpValue(datum.value);
       const geometry = new THREE.CylinderGeometry(radius, radius, 1, 32);
+      geometry.rotateX(Math.PI / 2);
       const material = new THREE.MeshStandardMaterial({
         color,
         roughness: 0.5,
@@ -279,14 +285,14 @@ export function ProvinceGdp3DMap({
       new THREE.TorusGeometry(2.8, 0.08, 8, 64),
       new THREE.MeshBasicMaterial({ color: '#0f766e', transparent: true, opacity: 0.9 }),
     );
-    selectedRing.rotation.x = Math.PI / 2;
+
     scene.add(selectedRing);
 
     const pulse = new THREE.Mesh(
       new THREE.RingGeometry(3.1, 3.8, 64),
       new THREE.MeshBasicMaterial({ color: '#0f766e', transparent: true, opacity: 0.18, side: THREE.DoubleSide }),
     );
-    pulse.rotation.x = Math.PI / 2;
+
     scene.add(pulse);
 
     const raycaster = new THREE.Raycaster();
@@ -331,7 +337,6 @@ export function ProvinceGdp3DMap({
 
     const setSelectedProvince = (datum: ProvinceDatum) => {
       selectedCodeRef.current = datum.code;
-      setSelection(selectionFromDatum(datum));
       provinceMeshes.forEach((mesh) => {
         const material = topMaterial(mesh);
         const side = sideMaterial(mesh);
@@ -345,12 +350,18 @@ export function ProvinceGdp3DMap({
       moveSelectionMarker();
     };
 
-    const pointerMove = (event: PointerEvent) => {
+    const pickAt = (event: PointerEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hit = raycaster.intersectObjects([...provinceMeshes, ...bars.values()], false)[0]?.object as THREE.Mesh | undefined;
+      return raycaster.intersectObjects(pickTargets, false)[0]?.object as THREE.Mesh | undefined;
+    };
+
+    const pickTargets = [...provinceMeshes, ...bars.values()];
+    const pointerMove = (event: PointerEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      const hit = pickAt(event);
 
       if (hit !== hovered) {
         setMeshEmphasis(hovered, false);
@@ -379,17 +390,24 @@ export function ProvinceGdp3DMap({
       setTooltip(undefined);
     };
 
-    const pointerDown = () => {
-      const datum = datumFromMesh(hovered);
+    let pressOrigin: { x: number; y: number } | undefined;
+    const pointerDown = (event: PointerEvent) => { pressOrigin = { x: event.clientX, y: event.clientY }; };
+    const pointerUp = (event: PointerEvent) => {
+      const origin = pressOrigin;
+      pressOrigin = undefined;
+      if (!origin || Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 6) return;
+      const datum = datumFromMesh(pickAt(event));
       if (!datum) return;
-      setSelectedProvince(datum);
+      onRegionChange(datum.code);
     };
 
+    selectInScene.current = setSelectedProvince;
     setSelectedProvince(datumByCode.get(selectedCodeRef.current) ?? provinces[0]);
     renderer.domElement.style.cursor = 'grab';
     renderer.domElement.addEventListener('pointermove', pointerMove);
     renderer.domElement.addEventListener('pointerleave', pointerLeave);
     renderer.domElement.addEventListener('pointerdown', pointerDown);
+    renderer.domElement.addEventListener('pointerup', pointerUp);
     window.addEventListener('resize', resize);
     resize();
 
@@ -397,20 +415,20 @@ export function ProvinceGdp3DMap({
     const animate = (now: number) => {
       bars.forEach((bar, code) => {
         const target = code === selectedCodeRef.current ? bar.userData.activeHeight : bar.userData.idleHeight;
-        const nextHeight = THREE.MathUtils.lerp(bar.scale.z, target, 0.12);
+        const nextHeight = reducedMotion.matches ? target : THREE.MathUtils.lerp(bar.scale.z, target, 0.12);
         const provinceLift = code === selectedCodeRef.current ? selectedProvinceLift : 0;
         bar.scale.z = nextHeight;
         bar.position.z = provinceDepth + provinceLift + nextHeight / 2;
       });
       provinceMeshes.forEach((mesh) => {
-        mesh.position.z = THREE.MathUtils.lerp(mesh.position.z, mesh.userData.targetZ ?? 0, 0.12);
+        mesh.position.z = reducedMotion.matches ? mesh.userData.targetZ : THREE.MathUtils.lerp(mesh.position.z, mesh.userData.targetZ ?? 0, 0.12);
       });
       const selectedBar = bars.get(selectedCodeRef.current);
       if (selectedBar) {
         selectedRing.position.set(selectedBar.position.x, selectedBar.position.y, provinceDepth + selectedProvinceLift + 0.18);
         pulse.position.copy(selectedRing.position);
       }
-      const pulseScale = 1 + Math.sin(now / 420) * 0.08;
+      const pulseScale = 1 + (reducedMotion.matches ? 0 : Math.sin(now / 420) * 0.08);
       pulse.scale.setScalar(pulseScale);
       controls.update();
       renderer.render(scene, camera);
@@ -424,8 +442,11 @@ export function ProvinceGdp3DMap({
       renderer.domElement.removeEventListener('pointermove', pointerMove);
       renderer.domElement.removeEventListener('pointerleave', pointerLeave);
       renderer.domElement.removeEventListener('pointerdown', pointerDown);
+      renderer.domElement.removeEventListener('pointerup', pointerUp);
+      selectInScene.current = null;
       controls.dispose();
       renderer.dispose();
+      renderer.domElement.remove();
       scene.traverse((object: THREE.Object3D) => {
         const mesh = object as THREE.Mesh;
         mesh.geometry?.dispose?.();
@@ -434,15 +455,14 @@ export function ProvinceGdp3DMap({
         else material?.dispose?.();
       });
     };
-  }, [provinces]);
+  }, [provinces, onRegionChange]);
 
   return (
     <div className="threeDMap">
       <div className="threeDToolbar">
-        <div>
-          <strong>{year} 年省级 GDP 3D 交互地图</strong>
-          <span>省份本身为 3D 抬升块体，点击后该省和 GDP 柱体同步升起。</span>
-        </div>
+        <label className="mapYearSelect"><span>3D 地区</span>
+          <select value={selectedCode} onChange={event => onRegionChange(event.target.value)}>{provinces.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}</select>
+        </label>
         <label className="mapYearSelect">
           <span>3D 年份</span>
           <select value={year} onChange={(event) => onYearChange(Number(event.target.value))}>
@@ -456,6 +476,7 @@ export function ProvinceGdp3DMap({
       </div>
 
       <div className="threeDStage" ref={stageRef}>
+        {webglUnavailable && <p className="emptyState" role="status">此设备暂时无法显示 3D 地图。<a href="#map">查看二维地图和地区指标</a></p>}
         {tooltip && (
           <div className="threeDTooltip" style={{ left: tooltip.x, top: tooltip.y }}>
             <strong>{tooltip.name}</strong>

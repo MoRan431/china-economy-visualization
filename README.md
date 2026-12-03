@@ -1,86 +1,65 @@
 # 中国经济发展可视化
 
-一个基于 React、Vite、ECharts、D3 和 Three.js 的交互式中国经济数据可视化项目。项目整合全国长期趋势、省级年度数据、台湾地区指标、国际 GDP 对比和数据来源说明，用于展示中国经济规模扩张、产业结构变化、区域分化和国际位置演变。
+用交互地图、趋势图和动态排行榜探索中国经济。全国趋势覆盖 1952–2025 年的关键年份，省级 GDP 排行榜则可以逐年回看 1978–2025 年的地区变化。
+
+## 效果预览
+
+首页将全国指标与省域地图并排呈现，并分别标注数据年份。地图上的圆点面积表示地区 GDP 总量。
+
+![桌面首页展示 2025 年全国经济指标、2024 年省域 GDP 分布和年度快照入口](docs/screenshots/desktop-overview.png)
+
+<details>
+<summary>查看手机端效果图：选择省份和回看 GDP 排名</summary>
+
+| 省级地图 · 2024 年江苏 | 动态排行 · 2025 年 |
+| --- | --- |
+| <img src="docs/screenshots/mobile-map.png" width="300" alt="手机端已选中江苏，下方展示 GDP 总量、人均 GDP、排名及数据来源"> | <img src="docs/screenshots/mobile-ranking.png" width="300" alt="手机端展示 2025 年 GDP 前十二名及各地数值，可拖动年份或播放"> |
+
+</details>
 
 ## 功能概览
 
-- 全国经济趋势：展示 GDP 总量、人均 GDP、实际增速和三次产业结构变化。
-- 省级交互地图：支持按年份查看地区指标，点击省份查看详情。
-- 3D GDP 地图：用 Three.js 展示省级 GDP 柱体和交互提示。
-- 动态排行榜：展示 1978-2025 年省级 GDP 排名变化。
-- 区域发展分析：包含总量与人均水平散点图、省级深度探索等视图。
-- 国际对比：按美元现价口径展示中国与主要经济体 GDP 对比。
-- 数据下载：提供省级经济数据 Excel 和数据来源清单 CSV。
-
-## 技术栈
-
-- React 19
-- TypeScript
-- Vite 7
-- ECharts / echarts-for-react
-- D3
-- Three.js
-- Framer Motion
-- Vitest
-
-## 数据说明
-
-项目内置数据位于 `src/data/`，下载用工作簿位于 `outputs/`。数据来源包括：
-
-- 国家统计局国家数据：年度数据、分地区年度数据
-- World Bank World Development Indicators
-- IMF World Economic Outlook Database
-- 行政院主计总处统计资料
-- DataV GeoAtlas 中国省级边界 GeoJSON
-
-注意：本项目数据主要用于前端可视化展示。跨来源、跨币种和跨时期口径存在差异，正式研究或发布前应回溯原始统计表逐项复核。
+- **年度快照与全国趋势**　切换关键年份，查看全国 GDP、人均 GDP、实际增速和地区前三名。趋势图支持按指标切换纵轴，也可以展开数据表读取精确数值。
+- **省级地图**　点选省份或使用地区选择框查看指标。二维和 3D 地图共享年份与选区，3D 视图按需加载。手机端放大后可查看更多省名。
+- **动态排行**　播放、暂停或拖动年份，对比 1978–2025 年大陆省级 GDP 前十二名。条形、地区名称和数值可在手机屏幕内同时阅读。
+- **区域与国际比较**　通过散点图比较地区经济规模与人均水平，通过产业结构图和长期发展指标观察变化，并按现价美元比较主要经济体。
+- **数据下载**　在页面的「数据说明」中下载省级经济数据 Excel 工作簿和数据来源 CSV 清单。
 
 ## 本地运行
 
-安装依赖：
+使用 Node.js 20.19 及以上的 20.x 版本，或 Node.js 22.12 及以上版本。在项目根目录运行：
 
 ```bash
-npm install
-```
-
-启动开发服务器：
-
-```bash
+npm ci
 npm run dev
 ```
 
-默认访问地址：
+打开终端显示的本地地址，默认是 `http://localhost:5173/`。
 
-```text
-http://127.0.0.1:5173/
-```
+| 命令 | 用途 |
+| --- | --- |
+| `npm test` | 运行 Vitest 数据测试 |
+| `npm run build` | 执行 TypeScript 检查并生成生产构建，输出到 `dist/` |
+| `npm run preview` | 在本地预览已生成的生产构建 |
 
-## 常用脚本
+## 数据来源与口径
 
-```bash
-npm run dev      # 启动本地开发服务器
-npm run build    # TypeScript 检查并构建生产版本
-npm run preview  # 预览生产构建
-npm run test     # 运行 Vitest 测试
-```
+全国与省级指标来自国家统计局等公开统计资料。国际比较使用世界银行 WDI 和 IMF WEO 数据，台湾地区部分指标来自行政院主计总处，省级边界使用 DataV GeoAtlas 的 GeoJSON。[来源与口径说明](src/data/metadata.json) · [数据来源清单](src/data/rich-data-sources.csv)
 
-## 项目结构
+各视图的年份范围取决于指标覆盖情况。地图使用地区数据齐全的年份，全国趋势使用关键年份。GDP 总量采用现价口径，实际增速已剔除价格因素。台湾地区的美元指标单列展示，大陆省级排名使用人民币口径。用于正式研究或发布时，请按来源清单复核原始统计表。
+
+## 技术与目录
+
+项目使用 React 19、TypeScript 和 Vite 7，图表与地图使用 ECharts、D3 和 Three.js。
 
 ```text
 src/
-  components/     # 页面组件、图表和地图
-  config/         # 图表配置
-  data/           # 内置 CSV、GeoJSON 和数据源元信息
-  hooks/          # 播放年份等交互状态
-  lib/            # 数据加载、转换和测试
-  utils/          # 格式化工具
-outputs/          # 可下载的数据工作簿
+  components/       页面组件、趋势图、地图和排行榜
+  config/           图表配置
+  data/             经济指标、地理边界与来源信息
+  hooks/            年份播放状态
+  lib/              数据读取、转换和测试
+  utils/            数值与单位格式化
+outputs/            可下载的省级经济数据工作簿
+docs/screenshots/   README 中的实际页面截图
 ```
-
-## 构建
-
-```bash
-npm run build
-```
-
-构建产物会输出到 `dist/`，该目录不纳入版本控制。

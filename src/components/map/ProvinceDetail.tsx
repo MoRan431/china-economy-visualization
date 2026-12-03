@@ -22,7 +22,7 @@ export function ProvinceDetail({ selectedCode, year }: { selectedCode: string; y
       <div className="provinceDetailHeader">
         <div>
           <span className="sectionKicker">已选地区</span>
-          <h3>{selectedRegion.name}</h3>
+          <h3 aria-live="polite">{selectedRegion.name}</h3>
         </div>
       </div>
       <dl>

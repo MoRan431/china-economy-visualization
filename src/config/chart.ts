@@ -11,14 +11,18 @@ export const palette = {
 };
 
 export const optionBase = {
-  animationDuration: 800,
+  animation: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  animationDuration: 320,
+  aria: { enabled: true },
+  color: [palette.teal, palette.red, '#9a712f', '#54738d', '#706485'],
+  tooltip: { confine: true },
   animationEasing: 'cubicOut',
   textStyle: {
     fontFamily:
-      'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      '"PingFang SC", "Microsoft YaHei", system-ui, sans-serif',
     color: palette.ink,
   },
-  grid: { left: 42, right: 22, top: 42, bottom: 42, containLabel: true },
+  grid: { left: 16, right: 22, top: 42, bottom: 42, containLabel: true },
 };
 
 export const chartStyle = { height: 'var(--chart-height)', width: '100%' };

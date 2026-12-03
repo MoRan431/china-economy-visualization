@@ -42,6 +42,7 @@ export function WorldComparison({ year }: { year: number }) {
   const rankOption = {
     ...optionBase,
     tooltip: { trigger: 'axis', valueFormatter: (value: number) => formatMetricValue(value, '十亿美元') },
+    grid: { ...optionBase.grid, right: 54 },
     xAxis: { type: 'value', splitLine: { lineStyle: { color: palette.line } } },
     yAxis: { type: 'category', inverse: true, data: rows.map((row) => row.regionName) },
     series: [
@@ -60,7 +61,7 @@ export function WorldComparison({ year }: { year: number }) {
   return (
     <>
       <div className="chartNotice">
-        当前时间轴为 {year} 年；右侧排名使用最接近的国际可比年份 {displayYear} 年。
+        {displayYear === year ? `${year} 年主要经济体 GDP 排名` : `当前快照为 ${year} 年，可比排名采用 ${displayYear} 年数据`}
       </div>
       <div className="splitCharts">
         <ReactECharts option={option} className="chart" style={chartStyle} />

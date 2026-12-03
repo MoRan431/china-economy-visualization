@@ -1,20 +1,19 @@
-import { motion } from 'framer-motion';
-
-export function MetricCard({
-  label,
-  value,
-  hint,
-}: {
+type MetricCardProps = {
   label: string;
   value: string;
+  unit: string;
   hint: string;
-}) {
+};
+
+export function MetricCard({ label, value, unit, hint }: MetricCardProps) {
   return (
-    <motion.article className="metricCard" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
-      <span>{label}</span>
-      <strong>{value}</strong>
-      <small>{hint}</small>
-    </motion.article>
+    <div className="metricCard">
+      <dt>{label}</dt>
+      <dd>
+        <strong>{value}</strong>
+        <span>{unit}</span>
+        <small>{hint}</small>
+      </dd>
+    </div>
   );
 }
-

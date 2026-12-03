@@ -95,7 +95,6 @@ export function ProvinceDepthExplorer() {
       <article className="panel">
         <div className="panelHeader">
           <div>
-            <span className="sectionKicker">区域分化</span>
             <h2>{latestRichPerCapitaYear} 年总量与人均分布</h2>
           </div>
           <p>气泡大小代表 GDP 总量，标签优先显示总量排名靠前地区。</p>
@@ -106,7 +105,6 @@ export function ProvinceDepthExplorer() {
       <article className="panel">
         <div className="panelHeader">
           <div>
-            <span className="sectionKicker">增长结构</span>
             <h2>{latestRichProvinceYear} 年增速与份额</h2>
           </div>
           <p>展示实际增速前 12 位地区及其 GDP 占比。</p>
